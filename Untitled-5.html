@@ -1,0 +1,809 @@
+<!-- templates/products.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Elegant Fabrics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Include navigation from base template -->
+    
+    <div class="container py-5">
+        <div class="row">
+            <!-- Filter Sidebar -->
+            <div class="col-lg-3 col-md-4 mb-4">
+                <div class="filter-sidebar">
+                    <h4 class="filter-title">
+                        <i class="fas fa-filter me-2"></i>Filters
+                    </h4>
+                    
+                    <form method="GET" id="filterForm">
+                        <!-- Category Filter -->
+                        <div class="filter-group">
+                            <h6>Category</h6>
+                            {% for category in categories %}
+                                <div class="filter-option">
+                                    <input type="radio" name="category" value="{{ category.id }}" 
+                                           id="cat_{{ category.id }}" 
+                                           {% if request.args.get('category')|int == category.id %}checked{% endif %}>
+                                    <label for="cat_{{ category.id }}">{{ category.name }}</label>
+                                </div>
+                            {% endfor %}
+                            <div class="filter-option">
+                                <input type="radio" name="category" value="" id="cat_all"
+                                       {% if not request.args.get('category') %}checked{% endif %}>
+                                <label for="cat_all">All Categories</label>
+                            </div>
+                        </div>
+
+                        <!-- Price Range -->
+                        <div class="filter-group">
+                            <h6>Price Range</h6>
+                            <div class="row">
+                                <div class="col-6">
+                                    <input type="number" name="min_price" class="form-control form-control-sm" 
+                                           placeholder="Min" value="{{ request.args.get('min_price', '') }}">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" name="max_price" class="form-control form-control-sm" 
+                                           placeholder="Max" value="{{ request.args.get('max_price', '') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Color Filter -->
+                        <div class="filter-group">
+                            <h6>Color</h6>
+                            {% for color in colors %}
+                                <div class="filter-option">
+                                    <input type="radio" name="color" value="{{ color }}" 
+                                           id="color_{{ color }}" 
+                                           {% if request.args.get('color') == color %}checked{% endif %}>
+                                    <label for="color_{{ color }}">{{ color }}</label>
+                                </div>
+                            {% endfor %}
+                            <div class="filter-option">
+                                <input type="radio" name="color" value="" id="color_all"
+                                       {% if not request.args.get('color') %}checked{% endif %}>
+                                <label for="color_all">All Colors</label>
+                            </div>
+                        </div>
+
+                        <!-- Fabric Filter -->
+                        <div class="filter-group">
+                            <h6>Fabric</h6>
+                            {% for fabric in fabrics %}
+                                <div class="filter-option">
+                                    <input type="radio" name="fabric" value="{{ fabric }}" 
+                                           id="fabric_{{ fabric }}" 
+                                           {% if request.args.get('fabric') == fabric %}checked{% endif %}>
+                                    <label for="fabric_{{ fabric }}">{{ fabric }}</label>
+                                </div>
+                            {% endfor %}
+                            <div class="filter-option">
+                                <input type="radio" name="fabric" value="" id="fabric_all"
+                                       {% if not request.args.get('fabric') %}checked{% endif %}>
+                                <label for="fabric_all">All Fabrics</label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Apply Filters</button>
+                            <a href="/products" class="btn btn-outline-secondary">Clear All</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="col-lg-9 col-md-8">
+                <!-- Sort Options -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h3>Products ({{ products.total }} found)</h3>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-end">
+                            <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                                <option value="name" {% if request.args.get('sort') == 'name' %}selected{% endif %}>Name A-Z</option>
+                                <option value="price_low" {% if request.args.get('sort') == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                                <option value="price_high" {% if request.args.get('sort') == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                                <option value="newest" {% if request.args.get('sort') == 'newest' %}selected{% endif %}>Newest First</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="row">
+                    {% for product in products.items %}
+                        <div class="col-lg-4 col-md-6 mb-4">
+                            <div class="card product-card h-100">
+                                <div class="position-relative">
+                                    <img src="{{ product.images[0].image_url if product.images else '/static/images/placeholder-product.jpg' }}" 
+                                         class="product-image" alt="{{ product.name }}">
+                                    {% if product.discounted_price %}
+                                        {% set discount = ((product.price - product.discounted_price) / product.price * 100) | round | int %}
+                                        <span class="discount-badge">{{ discount }}% OFF</span>
+                                    {% endif %}
+                                    {% if current_user.is_authenticated %}
+                                        <button class="btn btn-sm btn-outline-light position-absolute" 
+                                                style="top: 10px; left: 10px;"
+                                                onclick="toggleWishlist({{ product.id }})">
+                                            <i class="far fa-heart" id="wishlist-{{ product.id }}"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="product-title">{{ product.name }}</h5>
+                                    <p class="card-text text-muted flex-grow-1">{{ product.description[:80] }}...</p>
+                                    <div class="mb-2">
+                                        <small class="text-muted">
+                                            <i class="fas fa-tag me-1"></i>{{ product.category.name }}
+                                            {% if product.fabric %}
+                                                | <i class="fas fa-tshirt me-1"></i>{{ product.fabric }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="mt-auto">
+                                        <div class="product-price mb-3">
+                                            {% if product.discounted_price %}
+                                                <span class="product-old-price">₹{{ product.price }}</span>
+                                            {% endif %}
+                                            ₹{{ product.discounted_price or product.price }}
+                                        </div>
+                                        <div class="row g-2">
+                                            <div class="col-8">
+                                                <a href="/product/{{ product.id }}" class="btn btn-primary btn-sm w-100">
+                                                    <i class="fas fa-eye me-1"></i>View Details
+                                                </a>
+                                            </div>
+                                            <div class="col-4">
+                                                <form method="POST" action="/add_to_cart" class="d-inline">
+                                                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm w-100" 
+                                                            title="Add to Cart">
+                                                        <i class="fas fa-cart-plus"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="col-12">
+                            <div class="text-center py-5">
+                                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                                <h4>No products found</h4>
+                                <p class="text-muted">Try adjusting your filters or search terms.</p>
+                                <a href="/products" class="btn btn-primary">View All Products</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if products.pages > 1 %}
+                    <nav aria-label="Products pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if products.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('products', page=products.prev_num, **request.args) }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in products.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != products.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('products', page=page_num, **request.args) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if products.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('products', page=products.next_num, **request.args) }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-submit form when filters change
+        document.querySelectorAll('#filterForm input, #filterForm select').forEach(element => {
+            element.addEventListener('change', function() {
+                document.getElementById('filterForm').submit();
+            });
+        });
+
+        // Wishlist functionality
+        function toggleWishlist(productId) {
+            fetch(`/add_to_wishlist/${productId}`, {
+                method: 'GET',
+            })
+            .then(response => response.text())
+            .then(data => {
+                const icon = document.getElementById(`wishlist-${productId}`);
+                if (icon.classList.contains('far')) {
+                    icon.classList.remove('far');
+                    icon.classList.add('fas');
+                    icon.style.color = '#e91e63';
+                } else {
+                    icon.classList.remove('fas');
+                    icon.classList.add('far');
+                    icon.style.color = '';
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // Load more products on scroll (infinite scroll)
+        let loading = false;
+        window.addEventListener('scroll', () => {
+            if (loading) return;
+            
+            if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 1000) {
+                // Load more products logic here
+                // This would require additional backend support
+            }
+        });
+    </script>
+</body>
+</html>
+
+<!-- templates/product_detail.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} - Elegant Fabrics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <style>
+        .product-gallery {
+            position: sticky;
+            top: 100px;
+        }
+        
+        .main-image {
+            width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+        }
+        
+        .thumbnail-images {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding: 0.5rem 0;
+        }
+        
+        .thumbnail {
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .thumbnail:hover,
+        .thumbnail.active {
+            border-color: var(--primary-color);
+            transform: scale(1.05);
+        }
+        
+        .product-info {
+            padding: 2rem 0;
+        }
+        
+        .variant-selector {
+            margin: 1.5rem 0;
+        }
+        
+        .variant-option {
+            display: inline-block;
+            margin: 0.25rem 0.5rem 0.25rem 0;
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--gray-300);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .variant-option:hover {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .variant-option.selected {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--border-radius);
+            width: fit-content;
+        }
+        
+        .quantity-btn {
+            background: none;
+            border: none;
+            padding: 0.5rem;
+            width: 40px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .quantity-btn:hover {
+            background-color: var(--gray-100);
+        }
+        
+        .quantity-input {
+            border: none;
+            width: 60px;
+            text-align: center;
+            padding: 0.5rem;
+        }
+        
+        .review-card {
+            background: var(--gray-50);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stars {
+            color: var(--accent-color);
+        }
+        
+        .related-products {
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item"><a href="/products">Products</a></li>
+                <li class="breadcrumb-item"><a href="/products?category={{ product.category_id }}">{{ product.category.name }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="row">
+            <!-- Product Images -->
+            <div class="col-lg-6">
+                <div class="product-gallery">
+                    <img id="mainImage" 
+                         src="{{ product.images[0].image_url if product.images else '/static/images/placeholder-product.jpg' }}" 
+                         alt="{{ product.name }}" 
+                         class="main-image">
+                    
+                    {% if product.images|length > 1 %}
+                        <div class="thumbnail-images">
+                            {% for image in product.images %}
+                                <img src="{{ image.image_url }}" 
+                                     alt="{{ image.alt_text or product.name }}" 
+                                     class="thumbnail {% if loop.first %}active{% endif %}"
+                                     onclick="changeMainImage('{{ image.image_url }}', this)">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Product Details -->
+            <div class="col-lg-6">
+                <div class="product-info">
+                    <h1 class="mb-3">{{ product.name }}</h1>
+                    
+                    <!-- Price -->
+                    <div class="mb-4">
+                        <div class="product-price">
+                            {% if product.discounted_price %}
+                                <span class="product-old-price fs-4">₹{{ product.price }}</span>
+                                <span class="fs-2 fw-bold text-primary">₹{{ product.discounted_price }}</span>
+                                {% set discount = ((product.price - product.discounted_price) / product.price * 100) | round | int %}
+                                <span class="badge bg-warning text-dark ms-2">{{ discount }}% OFF</span>
+                            {% else %}
+                                <span class="fs-2 fw-bold text-primary">₹{{ product.price }}</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted">MRP inclusive of all taxes</small>
+                    </div>
+
+                    <!-- Product Description -->
+                    <div class="mb-4">
+                        <h5>Description</h5>
+                        <p class="text-muted">{{ product.description }}</p>
+                    </div>
+
+                    <!-- Product Details -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <small class="text-muted">Category:</small>
+                            <p class="fw-semibold">{{ product.category.name }}</p>
+                        </div>
+                        {% if product.fabric %}
+                            <div class="col-md-6">
+                                <small class="text-muted">Fabric:</small>
+                                <p class="fw-semibold">{{ product.fabric }}</p>
+                            </div>
+                        {% endif %}
+                        {% if product.sku %}
+                            <div class="col-md-6">
+                                <small class="text-muted">SKU:</small>
+                                <p class="fw-semibold">{{ product.sku }}</p>
+                            </div>
+                        {% endif %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Availability:</small>
+                            <p class="fw-semibold {% if product.stock_quantity > 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if product.stock_quantity > 0 %}
+                                    In Stock ({{ product.stock_quantity }} available)
+                                {% else %}
+                                    Out of Stock
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Variants Selection -->
+                    {% if product.variants %}
+                        <div class="variant-selector">
+                            <!-- Color Selection -->
+                            {% set colors = product.variants|map(attribute='color')|unique|list %}
+                            {% if colors and colors[0] %}
+                                <div class="mb-3">
+                                    <h6>Color:</h6>
+                                    <div class="variant-options" data-type="color">
+                                        {% for color in colors %}
+                                            <span class="variant-option" data-value="{{ color }}">{{ color }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <!-- Size Selection -->
+                            {% set sizes = product.variants|map(attribute='size')|unique|list %}
+                            {% if sizes and sizes[0] %}
+                                <div class="mb-3">
+                                    <h6>Size:</h6>
+                                    <div class="variant-options" data-type="size">
+                                        {% for size in sizes %}
+                                            <span class="variant-option" data-value="{{ size }}">{{ size }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <!-- Pattern Selection -->
+                            {% set patterns = product.variants|map(attribute='pattern')|unique|list %}
+                            {% if patterns and patterns[0] %}
+                                <div class="mb-3">
+                                    <h6>Pattern:</h6>
+                                    <div class="variant-options" data-type="pattern">
+                                        {% for pattern in patterns %}
+                                            <span class="variant-option" data-value="{{ pattern }}">{{ pattern }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Quantity and Add to Cart -->
+                    <form method="POST" action="/add_to_cart" class="mb-4">
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                        <input type="hidden" name="variant_id" id="selectedVariantId" value="">
+                        
+                        <div class="row align-items-end mb-3">
+                            <div class="col-md-4">
+                                <label for="quantity" class="form-label">Quantity:</label>
+                                <div class="quantity-selector">
+                                    <button type="button" class="quantity-btn" onclick="changeQuantity(-1)">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <input type="number" name="quantity" id="quantity" class="quantity-input" 
+                                           value="1" min="1" max="{{ product.stock_quantity }}">
+                                    <button type="button" class="quantity-btn" onclick="changeQuantity(1)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex">
+                            <button type="submit" class="btn btn-primary btn-lg me-md-2" 
+                                    {% if product.stock_quantity <= 0 %}disabled{% endif %}>
+                                <i class="fas fa-shopping-cart me-2"></i>Add to Cart
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" onclick="buyNow()">
+                                <i class="fas fa-bolt me-2"></i>Buy Now
+                            </button>
+                            {% if current_user.is_authenticated %}
+                                <a href="/add_to_wishlist/{{ product.id }}" class="btn btn-outline-secondary btn-lg">
+                                    <i class="far fa-heart"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </form>
+
+                    <!-- Care Instructions -->
+                    {% if product.care_instructions %}
+                        <div class="mb-4">
+                            <h6>Care Instructions:</h6>
+                            <p class="text-muted small">{{ product.care_instructions }}</p>
+                        </div>
+                    {% endif %}
+
+                    <!-- Features -->
+                    <div class="row text-center mt-4">
+                        <div class="col-md-3 col-6 mb-3">
+                            <i class="fas fa-shipping-fast fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">Free Shipping</p>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <i class="fas fa-undo fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">Easy Returns</p>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <i class="fas fa-shield-alt fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">Quality Assured</p>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <i class="fas fa-headset fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">24/7 Support</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviews Section -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="mb-4">Customer Reviews</h3>
+                
+                {% if reviews %}
+                    {% for review in reviews %}
+                        <div class="review-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <strong>{{ review.user.username }}</strong>
+                                    <div class="stars">
+                                        {% for i in range(1, 6) %}
+                                            <i class="fas fa-star{% if i > review.rating %}-o{% endif %}"></i>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{ review.created_at.strftime('%B %d, %Y') }}</small>
+                            </div>
+                            {% if review.comment %}
+                                <p class="mb-0">{{ review.comment }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Related Products -->
+        {% if related_products %}
+            <div class="related-products">
+                <h3 class="mb-4">Related Products</h3>
+                <div class="row">
+                    {% for related in related_products %}
+                        <div class="col-lg-3 col-md-6 mb-4">
+                            <div class="card product-card h-100">
+                                <div class="position-relative">
+                                    <img src="{{ related.images[0].image_url if related.images else '/static/images/placeholder-product.jpg' }}" 
+                                         class="product-image" alt="{{ related.name }}">
+                                    {% if related.discounted_price %}
+                                        {% set discount = ((related.price - related.discounted_price) / related.price * 100) | round | int %}
+                                        <span class="discount-badge">{{ discount }}% OFF</span>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h6 class="product-title">{{ related.name }}</h6>
+                                    <div class="mt-auto">
+                                        <div class="product-price mb-3">
+                                            {% if related.discounted_price %}
+                                                <span class="product-old-price">₹{{ related.price }}</span>
+                                            {% endif %}
+                                            ₹{{ related.discounted_price or related.price }}
+                                        </div>
+                                        <a href="/product/{{ related.id }}" class="btn btn-outline-primary btn-sm">View Details</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedVariant = {
+            color: null,
+            size: null,
+            pattern: null
+        };
+
+        // Image gallery functionality
+        function changeMainImage(src, thumbnail) {
+            document.getElementById('mainImage').src = src;
+            document.querySelectorAll('.thumbnail').forEach(t => t.classList.remove('active'));
+            thumbnail.classList.add('active');
+        }
+
+        // Quantity controls
+        function changeQuantity(delta) {
+            const quantityInput = document.getElementById('quantity');
+            const currentValue = parseInt(quantityInput.value);
+            const newValue = currentValue + delta;
+            const maxValue = parseInt(quantityInput.max);
+            
+            if (newValue >= 1 && newValue <= maxValue) {
+                quantityInput.value = newValue;
+            }
+        }
+
+        // Variant selection
+        document.querySelectorAll('.variant-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const type = this.parentElement.dataset.type;
+                const value = this.dataset.value;
+                
+                // Remove active class from siblings
+                this.parentElement.querySelectorAll('.variant-option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                
+                // Add active class to clicked option
+                this.classList.add('selected');
+                
+                // Update selected variant
+                selectedVariant[type] = value;
+                updateSelectedVariant();
+            });
+        });
+
+        function updateSelectedVariant() {
+            // Find matching variant based on selected options
+            const variants = {{ product.variants|tojson if product.variants else '[]' }};
+            
+            const matchingVariant = variants.find(variant => {
+                return (!selectedVariant.color || variant.color === selectedVariant.color) &&
+                       (!selectedVariant.size || variant.size === selectedVariant.size) &&
+                       (!selectedVariant.pattern || variant.pattern === selectedVariant.pattern);
+            });
+            
+            if (matchingVariant) {
+                document.getElementById('selectedVariantId').value = matchingVariant.id;
+                
+                // Update stock information if needed
+                const maxQuantity = Math.min({{ product.stock_quantity }}, matchingVariant.stock_quantity || {{ product.stock_quantity }});
+                document.getElementById('quantity').max = maxQuantity;
+            }
+        }
+
+        // Buy Now functionality
+        function buyNow() {
+            // Add to cart first, then redirect to checkout
+            const form = document.querySelector('form[action="/add_to_cart"]');
+            const formData = new FormData(form);
+            
+            fetch('/add_to_cart', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.href = '/checkout';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+
+        // Initialize first variant selection
+        document.querySelectorAll('.variant-options').forEach(group => {
+            const firstOption = group.querySelector('.variant-option');
+            if (firstOption) {
+                firstOption.click();
+            }
+        });
+
+        // Image zoom functionality (for desktop)
+        if (window.innerWidth > 768) {
+            const mainImage = document.getElementById('mainImage');
+            let isZooming = false;
+            
+            mainImage.addEventListener('mouseenter', function() {
+                this.style.cursor = 'zoom-in';
+            });
+            
+            mainImage.addEventListener('click', function() {
+                if (!isZooming) {
+                    this.style.transform = 'scale(1.5)';
+                    this.style.transform = 'scale(1.5)';
+                    this.style.cursor = 'zoom-out';
+                    this.style.transition = 'transform 0.3s ease';
+                    isZooming = true;
+                } else {
+                    this.style.transform = 'scale(1)';
+                    this.style.cursor = 'zoom-in';
+                    isZooming = false;
+                }
+            });
+        }
+
+        // Smooth scroll to reviews
+        function scrollToReviews() {
+            document.querySelector('.row.mt-5').scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+
+        // Auto-update cart count
+        function updateCartCount() {
+            fetch('/api/cart_count')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('cartBadge');
+                    if (badge) {
+                        badge.textContent = data.count;
+                        badge.style.display = data.count > 0 ? 'flex' : 'none';
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

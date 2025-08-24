@@ -1,0 +1,1127 @@
+<!-- templates/cart.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - Elegant Fabrics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <style>
+        .cart-item {
+            border-bottom: 1px solid var(--gray-200);
+            padding: 1.5rem 0;
+        }
+        
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        
+        .cart-item-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: var(--border-radius);
+        }
+        
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--gray-300);
+            background: white;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .quantity-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            border: 1px solid var(--gray-300);
+            border-radius: 4px;
+            padding: 0.25rem;
+        }
+        
+        .cart-summary {
+            background: var(--gray-50);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 4rem 0;
+        }
+        
+        .empty-cart i {
+            font-size: 4rem;
+            color: var(--gray-400);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <h2 class="mb-4">
+            <i class="fas fa-shopping-cart me-2"></i>Shopping Cart
+            {% if cart_items %}
+                <span class="badge bg-primary">{{ cart_items|length }} item{{ 's' if cart_items|length != 1 else '' }}</span>
+            {% endif %}
+        </h2>
+        
+        {% if cart_items %}
+            <div class="row">
+                <!-- Cart Items -->
+                <div class="col-lg-8">
+                    {% for item in cart_items %}
+                        <div class="cart-item" data-item-id="{{ item.id }}">
+                            <div class="row align-items-center">
+                                <div class="col-md-2 col-4">
+                                    <img src="{{ item.product.images[0].image_url if item.product.images else '/static/images/placeholder-product.jpg' }}" 
+                                         alt="{{ item.product.name }}" class="cart-item-image">
+                                </div>
+                                
+                                <div class="col-md-4 col-8">
+                                    <h6 class="mb-1">
+                                        <a href="/product/{{ item.product.id }}" class="text-decoration-none">
+                                            {{ item.product.name }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">{{ item.product.category.name }}</small>
+                                    
+                                    {% if item.variant %}
+                                        <div class="mt-1">
+                                            {% if item.variant.color %}
+                                                <small class="badge bg-light text-dark me-1">{{ item.variant.color }}</small>
+                                            {% endif %}
+                                            {% if item.variant.size %}
+                                                <small class="badge bg-light text-dark me-1">{{ item.variant.size }}</small>
+                                            {% endif %}
+                                            {% if item.variant.pattern %}
+                                                <small class="badge bg-light text-dark">{{ item.variant.pattern }}</small>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-3 col-6 mt-2 mt-md-0">
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, {{ item.quantity - 1 }})">
+                                            <i class="fas fa-minus fa-sm"></i>
+                                        </button>
+                                        <form method="POST" action="/update_cart" class="d-inline">
+                                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                                            <input type="number" name="quantity" value="{{ item.quantity }}" 
+                                                   min="1" max="10" class="quantity-input"
+                                                   onchange="this.form.submit()">
+                                        </form>
+                                        <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, {{ item.quantity + 1 }})">
+                                            <i class="fas fa-plus fa-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-2 col-4 mt-2 mt-md-0">
+                                    <div class="fw-bold text-primary">
+                                        ₹{{ (item.product.discounted_price or item.product.price) * item.quantity }}
+                                    </div>
+                                    {% if item.product.discounted_price %}
+                                        <small class="text-muted text-decoration-line-through">
+                                            ₹{{ item.product.price * item.quantity }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-1 col-2 mt-2 mt-md-0">
+                                    <a href="/remove_from_cart/{{ item.id }}" 
+                                       class="btn btn-outline-danger btn-sm"
+                                       onclick="return confirm('Remove this item from cart?')">
+                                        <i class="fas fa-trash fa-sm"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    
+                    <div class="mt-4">
+                        <a href="/products" class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Cart Summary -->
+                <div class="col-lg-4">
+                    <div class="cart-summary">
+                        <h5 class="mb-4">Order Summary</h5>
+                        
+                        {% set subtotal = cart_items|sum(attribute='quantity') * cart_items[0].product.price if cart_items else 0 %}
+                        {% set actual_total = total %}
+                        {% set savings = subtotal - actual_total if subtotal > actual_total else 0 %}
+                        
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal ({{ cart_items|sum(attribute='quantity') }} items)</span>
+                            <span>₹{{ "%.2f"|format(subtotal) }}</span>
+                        </div>
+                        
+                        {% if savings > 0 %}
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Savings</span>
+                                <span>-₹{{ "%.2f"|format(savings) }}</span>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Shipping</span>
+                            <span class="text-success">
+                                {% if actual_total >= 999 %}
+                                    FREE
+                                {% else %}
+                                    ₹50
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total</strong>
+                            <strong class="text-primary">
+                                ₹{{ "%.2f"|format(actual_total + (50 if actual_total < 999 else 0)) }}
+                            </strong>
+                        </div>
+                        
+                        {% if actual_total < 999 %}
+                            <div class="alert alert-info py-2">
+                                <small>
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Add ₹{{ "%.2f"|format(999 - actual_total) }} more for FREE shipping!
+                                </small>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-grid">
+                            <a href="/checkout" class="btn btn-primary btn-lg">
+                                <i class="fas fa-lock me-2"></i>Proceed to Checkout
+                            </a>
+                        </div>
+                        
+                        <!-- Payment Methods -->
+                        <div class="mt-3 text-center">
+                            <small class="text-muted d-block mb-2">We Accept:</small>
+                            <div class="d-flex justify-content-center gap-2">
+                                <i class="fab fa-cc-visa fa-2x text-primary"></i>
+                                <i class="fab fa-cc-mastercard fa-2x text-warning"></i>
+                                <i class="fas fa-mobile-alt fa-2x text-success"></i>
+                                <i class="fas fa-money-bill-wave fa-2x text-info"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Security Badge -->
+                        <div class="text-center mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt text-success me-1"></i>
+                                Secure & Encrypted Checkout
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <!-- Empty Cart -->
+            <div class="empty-cart">
+                <i class="fas fa-shopping-cart"></i>
+                <h4>Your cart is empty</h4>
+                <p class="text-muted mb-4">Looks like you haven't added anything to your cart yet.</p>
+                <a href="/products" class="btn btn-primary btn-lg">
+                    <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateQuantity(itemId, newQuantity) {
+            if (newQuantity < 1) {
+                if (confirm('Remove this item from cart?')) {
+                    window.location.href = `/remove_from_cart/${itemId}`;
+                }
+                return;
+            }
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/update_cart';
+            
+            const itemIdInput = document.createElement('input');
+            itemIdInput.type = 'hidden';
+            itemIdInput.name = 'item_id';
+            itemIdInput.value = itemId;
+            
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'hidden';
+            quantityInput.name = 'quantity';
+            quantityInput.value = newQuantity;
+            
+            form.appendChild(itemIdInput);
+            form.appendChild(quantityInput);
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // Auto-save cart on quantity change
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            let timeout;
+            input.addEventListener('input', function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    if (this.value >= 1) {
+                        this.form.submit();
+                    }
+                }, 1000);
+            });
+        });
+    </script>
+</body>
+</html>
+
+<!-- templates/checkout.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Elegant Fabrics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <style>
+        .checkout-steps {
+            margin-bottom: 2rem;
+        }
+        
+        .step {
+            display: flex;
+            align-items: center;
+            position: relative;
+            padding: 1rem;
+            background: var(--gray-100);
+            border-radius: var(--border-radius);
+            margin-bottom: 0.5rem;
+        }
+        
+        .step.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .step.completed {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: white;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem;
+        }
+        
+        .step.active .step-number,
+        .step.completed .step-number {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .address-card {
+            border: 2px solid var(--gray-200);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .address-card:hover {
+            border-color: var(--primary-color);
+        }
+        
+        .address-card.selected {
+            border-color: var(--primary-color);
+            background-color: rgba(233, 30, 99, 0.05);
+        }
+        
+        .payment-method {
+            border: 2px solid var(--gray-200);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .payment-method:hover {
+            border-color: var(--primary-color);
+        }
+        
+        .payment-method.selected {
+            border-color: var(--primary-color);
+            background-color: rgba(233, 30, 99, 0.05);
+        }
+        
+        .order-summary {
+            background: var(--gray-50);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .order-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        
+        .order-item:last-child {
+            border-bottom: none;
+        }
+        
+        .order-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: var(--border-radius);
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <!-- Checkout Steps -->
+        <div class="checkout-steps">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="step completed">
+                        <div class="step-number">1</div>
+                        <div>
+                            <strong>Cart Review</strong>
+                            <br><small>Items added to cart</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="step active">
+                        <div class="step-number">2</div>
+                        <div>
+                            <strong>Checkout</strong>
+                            <br><small>Shipping & Payment</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div>
+                            <strong>Confirmation</strong>
+                            <br><small>Order placed</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Checkout Form -->
+            <div class="col-lg-8">
+                <form method="POST" action="/place_order" id="checkoutForm">
+                    <!-- Shipping Address -->
+                    <div class="mb-5">
+                        <h4 class="mb-4">
+                            <i class="fas fa-map-marker-alt me-2"></i>Shipping Address
+                        </h4>
+                        
+                        {% if current_user.is_authenticated and addresses %}
+                            <div class="mb-3">
+                                <h6>Select from saved addresses:</h6>
+                                {% for address in addresses %}
+                                    <div class="address-card" onclick="selectAddress({{ address.id }})">
+                                        <input type="radio" name="address_id" value="{{ address.id }}" 
+                                               id="addr_{{ address.id }}" class="me-2"
+                                               {% if address.is_default %}checked{% endif %}>
+                                        <label for="addr_{{ address.id }}" class="w-100 cursor-pointer">
+                                            <strong>{{ address.name }}</strong>
+                                            {% if address.is_default %}
+                                                <span class="badge bg-primary ms-2">Default</span>
+                                            {% endif %}
+                                            <br>
+                                            {{ address.address_line1 }}{% if address.address_line2 %}, {{ address.address_line2 }}{% endif %}
+                                            <br>
+                                            {{ address.city }}, {{ address.state }} - {{ address.pincode }}
+                                            <br>
+                                            <small class="text-muted">Phone: {{ address.phone }}</small>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                                
+                                <div class="mt-3">
+                                    <a href="/add_address" class="btn btn-outline-primary">
+                                        <i class="fas fa-plus me-2"></i>Add New Address
+                                    </a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- Guest Checkout Address Form -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="name" class="form-label">Full Name *</label>
+                                    <input type="text" class="form-control" name="name" id="name" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="phone" class="form-label">Phone Number *</label>
+                                    <input type="tel" class="form-control" name="phone" id="phone" required>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label for="address_line1" class="form-label">Address Line 1 *</label>
+                                    <input type="text" class="form-control" name="address_line1" id="address_line1" required>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label for="address_line2" class="form-label">Address Line 2</label>
+                                    <input type="text" class="form-control" name="address_line2" id="address_line2">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="city" class="form-label">City *</label>
+                                    <input type="text" class="form-control" name="city" id="city" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="state" class="form-label">State *</label>
+                                    <input type="text" class="form-control" name="state" id="state" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="pincode" class="form-label">PIN Code *</label>
+                                    <input type="text" class="form-control" name="pincode" id="pincode" required>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="mb-5">
+                        <h4 class="mb-4">
+                            <i class="fas fa-credit-card me-2"></i>Payment Method
+                        </h4>
+                        
+                        <div class="payment-method" onclick="selectPayment('card')">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="payment_method" value="card" id="payment_card" class="me-3">
+                                <div class="flex-grow-1">
+                                    <label for="payment_card" class="fw-semibold mb-1">Credit/Debit Card</label>
+                                    <div class="d-flex gap-2">
+                                        <i class="fab fa-cc-visa fa-2x text-primary"></i>
+                                        <i class="fab fa-cc-mastercard fa-2x text-warning"></i>
+                                        <i class="fab fa-cc-amex fa-2x text-info"></i>
+                                    </div>
+                                </div>
+                                <i class="fas fa-shield-alt text-success"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="payment-method" onclick="selectPayment('upi')">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="payment_method" value="upi" id="payment_upi" class="me-3">
+                                <div class="flex-grow-1">
+                                    <label for="payment_upi" class="fw-semibold mb-1">UPI Payment</label>
+                                    <small class="text-muted d-block">Pay using Google Pay, PhonePe, Paytm, etc.</small>
+                                </div>
+                                <i class="fas fa-mobile-alt fa-2x text-success"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="payment-method" onclick="selectPayment('cod')">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="payment_method" value="cod" id="payment_cod" class="me-3">
+                                <div class="flex-grow-1">
+                                    <label for="payment_cod" class="fw-semibold mb-1">Cash on Delivery</label>
+                                    <small class="text-muted d-block">Pay when you receive your order</small>
+                                </div>
+                                <i class="fas fa-money-bill-wave fa-2x text-info"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Place Order Button -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="placeOrderBtn">
+                            <i class="fas fa-lock me-2"></i>Place Order
+                        </button>
+                        <a href="/cart" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Cart
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="order-summary">
+                    <h5 class="mb-4">Order Summary</h5>
+                    
+                    <!-- Order Items -->
+                    {% for item in cart_items %}
+                        <div class="order-item">
+                            <img src="{{ item.product.images[0].image_url if item.product.images else '/static/images/placeholder-product.jpg' }}" 
+                                 alt="{{ item.product.name }}">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ item.product.name }}</h6>
+                                <small class="text-muted">Qty: {{ item.quantity }}</small>
+                                {% if item.variant %}
+                                    <div class="mt-1">
+                                        {% if item.variant.color %}
+                                            <small class="badge bg-light text-dark me-1">{{ item.variant.color }}</small>
+                                        {% endif %}
+                                        {% if item.variant.size %}
+                                            <small class="badge bg-light text-dark">{{ item.variant.size }}</small>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-semibold">₹{{ (item.product.discounted_price or item.product.price) * item.quantity }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    
+                    <hr>
+                    
+                    <!-- Pricing Breakdown -->
+                    {% set subtotal = total %}
+                    {% set shipping = 50 if total < 999 else 0 %}
+                    {% set final_total = subtotal + shipping %}
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal</span>
+                        <span>₹{{ "%.2f"|format(subtotal) }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping</span>
+                        <span class="{% if shipping == 0 %}text-success{% endif %}">
+                            {% if shipping == 0 %}FREE{% else %}₹{{ shipping }}{% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax</span>
+                        <span>Included</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Total Amount</strong>
+                        <strong class="text-primary fs-5">₹{{ "%.2f"|format(final_total) }}</strong>
+                    </div>
+                    
+                    <!-- Estimated Delivery -->
+                    <div class="alert alert-info py-2 mb-3">
+                        <small>
+                            <i class="fas fa-truck me-1"></i>
+                            Estimated delivery: {{ (moment().add(3, 'days').format('DD MMM YYYY') if moment else '3-5 business days') }}
+                        </small>
+                    </div>
+                    
+                    <!-- Security Notice -->
+                    <div class="text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-lock text-success me-1"></i>
+                            Your payment information is secure and encrypted
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function selectAddress(addressId) {
+            document.querySelectorAll('.address-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            const selectedCard = event.currentTarget;
+            selectedCard.classList.add('selected');
+            
+            const radio = selectedCard.querySelector('input[type="radio"]');
+            radio.checked = true;
+        }
+
+        function selectPayment(method) {
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.classList.remove('selected');
+            });
+            
+            event.currentTarget.classList.add('selected');
+            
+            const radio = event.currentTarget.querySelector('input[type="radio"]');
+            radio.checked = true;
+        }
+
+        // Form validation
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+            const paymentMethod = document.querySelector('input[name="payment_method"]:checked');
+            
+            if (!paymentMethod) {
+                e.preventDefault();
+                alert('Please select a payment method');
+                return;
+            }
+            
+            // Check address selection for logged in users
+            const addressRadio = document.querySelector('input[name="address_id"]:checked');
+            const isLoggedIn = {{ 'true' if current_user.is_authenticated else 'false' }};
+            
+            if (isLoggedIn && !addressRadio) {
+                e.preventDefault();
+                alert('Please select a shipping address');
+                return;
+            }
+            
+            // Disable submit button to prevent double submission
+            const submitBtn = document.getElementById('placeOrderBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing Order...';
+        });
+
+        // Auto-select first address if available
+        const firstAddress = document.querySelector('input[name="address_id"]');
+        if (firstAddress) {
+            firstAddress.checked = true;
+            firstAddress.closest('.address-card').classList.add('selected');
+        }
+
+        // Auto-select default payment method
+        const defaultPayment = document.getElementById('payment_card');
+        if (defaultPayment) {
+            defaultPayment.checked = true;
+            defaultPayment.closest('.payment-method').classList.add('selected');
+        }
+
+        // Real-time form validation
+        const requiredFields = document.querySelectorAll('input[required]');
+        requiredFields.forEach(field => {
+            field.addEventListener('blur', function() {
+                if (!this.value.trim()) {
+                    this.classList.add('is-invalid');
+                } else {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                }
+            });
+        });
+
+        // Phone number validation
+        const phoneField = document.getElementById('phone');
+        if (phoneField) {
+            phoneField.addEventListener('input', function() {
+                const phoneRegex = /^[6-9]\d{9}$/;
+                if (phoneRegex.test(this.value)) {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                } else {
+                    this.classList.remove('is-valid');
+                    this.classList.add('is-invalid');
+                }
+            });
+        }
+
+        // PIN code validation
+        const pincodeField = document.getElementById('pincode');
+        if (pincodeField) {
+            pincodeField.addEventListener('input', function() {
+                const pincodeRegex = /^\d{6}$/;
+                if (pincodeRegex.test(this.value)) {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                } else {
+                    this.classList.remove('is-valid');
+                    this.classList.add('is-invalid');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+
+<!-- templates/order_confirmation.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - Elegant Fabrics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <style>
+        .confirmation-header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--success-color), #45a049);
+            color: white;
+            border-radius: var(--border-radius);
+            margin-bottom: 2rem;
+        }
+        
+        .confirmation-header i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        .order-details {
+            background: var(--gray-50);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .status-timeline {
+            position: relative;
+            padding: 1rem 0;
+        }
+        
+        .status-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        
+        .status-step:last-child {
+            margin-bottom: 0;
+        }
+        
+        .status-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 30px;
+            width: 2px;
+            height: 30px;
+            background: var(--gray-300);
+        }
+        
+        .status-step.completed::after {
+            background: var(--success-color);
+        }
+        
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 0.8rem;
+            z-index: 1;
+            position: relative;
+        }
+        
+        .status-step.completed .status-icon {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .status-step.current .status-icon {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .status-step.pending .status-icon {
+            background: var(--gray-300);
+            color: var(--gray-600);
+        }
+        
+        .order-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        
+        .order-item:last-child {
+            border-bottom: none;
+        }
+        
+        .order-item img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: var(--border-radius);
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <!-- Confirmation Header -->
+        <div class="confirmation-header">
+            <i class="fas fa-check-circle"></i>
+            <h1 class="mb-3">Order Placed Successfully!</h1>
+            <p class="lead mb-0">Thank you for your order. We'll send you shipping confirmation soon.</p>
+        </div>
+
+        <div class="row">
+            <!-- Order Details -->
+            <div class="col-lg-8">
+                <div class="order-details">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary mb-3">Order Information</h5>
+                            <p><strong>Order Number:</strong> {{ order.order_number }}</p>
+                            <p><strong>Order Date:</strong> {{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                            <p><strong>Total Amount:</strong> <span class="text-success">₹{{ order.total_amount }}</span></p>
+                            <p><strong>Payment Method:</strong> 
+                                {% if order.payment_method == 'card' %}
+                                    Credit/Debit Card
+                                {% elif order.payment_method == 'upi' %}
+                                    UPI Payment
+                                {% else %}
+                                    Cash on Delivery
+                                {% endif %}
+                            </p>
+                            <p><strong>Payment Status:</strong> 
+                                <span class="badge {% if order.payment_status == 'paid' %}bg-success{% else %}bg-warning{% endif %}">
+                                    {{ order.payment_status.title() }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary mb-3">Shipping Address</h5>
+                            <address class="text-muted">
+                                {{ order.shipping_address|replace('\n', '<br>')|safe }}
+                            </address>
+                        </div>
+                    </div>
+
+                    <!-- Order Items -->
+                    <h5 class="text-primary mb-3">Order Items</h5>
+                    {% for item in order.items %}
+                        <div class="order-item">
+                            <img src="{{ item.product.images[0].image_url if item.product.images else '/static/images/placeholder-product.jpg' }}" 
+                                 alt="{{ item.product.name }}">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ item.product.name }}</h6>
+                                <p class="text-muted mb-1">{{ item.product.category.name }}</p>
+                                {% if item.variant %}
+                                    <div class="mb-1">
+                                        {% if item.variant.color %}
+                                            <small class="badge bg-light text-dark me-1">{{ item.variant.color }}</small>
+                                        {% endif %}
+                                        {% if item.variant.size %}
+                                            <small class="badge bg-light text-dark me-1">{{ item.variant.size }}</small>
+                                        {% endif %}
+                                        {% if item.variant.pattern %}
+                                            <small class="badge bg-light text-dark">{{ item.variant.pattern }}</small>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                <small class="text-muted">Quantity: {{ item.quantity }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-semibold">₹{{ item.price * item.quantity }}</div>
+                                <small class="text-muted">₹{{ item.price }} each</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Next Steps -->
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">
+                            <i class="fas fa-info-circle me-2"></i>What happens next?
+                        </h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-envelope text-success me-2"></i>
+                                You'll receive an order confirmation email shortly
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-box text-primary me-2"></i>
+                                We'll prepare your order for shipment
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-shipping-fast text-info me-2"></i>
+                                You'll get tracking details once shipped
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-home text-warning me-2"></i>
+                                Your order will be delivered within 3-5 business days
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Tracking & Actions -->
+            <div class="col-lg-4">
+                <!-- Order Status -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary mb-4">
+                            <i class="fas fa-truck me-2"></i>Order Status
+                        </h5>
+                        
+                        <div class="status-timeline">
+                            <div class="status-step completed">
+                                <div class="status-icon">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">Order Placed</div>
+                                    <small class="text-muted">{{ order.created_at.strftime('%b %d, %Y') }}</small>
+                                </div>
+                            </div>
+                            
+                            <div class="status-step {% if order.status in ['confirmed', 'shipped', 'delivered'] %}completed{% elif order.status == 'pending' %}current{% else %}pending{% endif %}">
+                                <div class="status-icon">
+                                    <i class="fas fa-clipboard-check"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">Order Confirmed</div>
+                                    <small class="text-muted">Processing</small>
+                                </div>
+                            </div>
+                            
+                            <div class="status-step {% if order.status in ['shipped', 'delivered'] %}completed{% elif order.status == 'confirmed' %}current{% else %}pending{% endif %}">
+                                <div class="status-icon">
+                                    <i class="fas fa-box"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">Shipped</div>
+                                    <small class="text-muted">In transit</small>
+                                </div>
+                            </div>
+                            
+                            <div class="status-step {% if order.status == 'delivered' %}completed{% else %}pending{% endif %}">
+                                <div class="status-icon">
+                                    <i class="fas fa-home"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">Delivered</div>
+                                    <small class="text-muted">Expected in 3-5 days</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary mb-3">
+                            <i class="fas fa-bolt me-2"></i>Quick Actions
+                        </h5>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="/track_order" class="btn btn-outline-primary">
+                                <i class="fas fa-search me-2"></i>Track This Order
+                            </a>
+                            
+                            {% if current_user.is_authenticated %}
+                                <a href="/profile" class="btn btn-outline-secondary">
+                                    <i class="fas fa-user me-2"></i>View All Orders
+                                </a>
+                            {% endif %}
+                            
+                            <a href="/products" class="btn btn-outline-success">
+                                <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Support -->
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title text-primary mb-3">
+                            <i class="fas fa-headset me-2"></i>Need Help?
+                        </h5>
+                        <p class="text-muted small mb-3">
+                            Our customer support team is here to help with any questions about your order.
+                        </p>
+                        <div class="d-grid gap-2">
+                            <a href="mailto:support@elegantfabrics.com" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-envelope me-2"></i>Email Support
+                            </a>
+                            <a href="tel:+919876543210" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-phone me-2"></i>Call Us
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-scroll to top
+        window.scrollTo(0, 0);
+
+        // Print order functionality
+        function printOrder() {
+            window.print();
+        }
+
+        // Share order functionality
+        function shareOrder() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'My Order - Elegant Fabrics',
+                    text: 'I just placed an order on Elegant Fabrics!',
+                    url: window.location.href
+                });
+            }
+        }
+
+        // Add print styles
+        const printStyles = `
+            <style media="print">
+                .btn, .card { display: none !important; }
+                .confirmation-header { background: #4caf50 !important; }
+                body { font-size: 12px; }
+            </style>
+        `;
+        document.head.insertAdjacentHTML('beforeend', printStyles);
+    </script>
+</body>
+</html>
